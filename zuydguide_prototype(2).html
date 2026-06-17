@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ZuydGuide – Interactive Prototype</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: #f0f2f5;
+    font-family: 'Segoe UI', Arial, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+    padding: 30px 16px 50px;
+  }
+
+  .top-bar {
+    width: 100%;
+    max-width: 480px;
+    text-align: center;
+    margin-bottom: 24px;
+  }
+  .top-bar h1 {
+    font-size: 20px;
+    font-weight: 700;
+    color: #1a1a2e;
+    letter-spacing: 1px;
+  }
+  .top-bar p {
+    font-size: 12px;
+    color: #666;
+    margin-top: 4px;
+  }
+
+  /* Phase navigation */
+  .phase-bar {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 20px;
+    width: 100%;
+    max-width: 380px;
+  }
+  .phase-btn {
+    flex: 1;
+    padding: 7px 4px;
+    border-radius: 10px;
+    border: 1.5px solid #dde1e8;
+    background: #fff;
+    font-size: 10px;
+    color: #888;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.15s;
+    font-family: inherit;
+  }
+  .phase-btn.active {
+    background: #1565C0;
+    border-color: #1565C0;
+    color: #fff;
+    font-weight: 600;
+  }
+  .phase-btn:hover:not(.active) { background: #f5f7ff; border-color: #b0bef5; }
+
+  /* Watch shell */
+  .watch-wrap {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .band { width: 110px; height: 32px; background: #1a1a2e; }
+  .band-top { border-radius: 6px 6px 0 0; }
+  .band-bottom { border-radius: 0 0 6px 6px; }
+
+  .watch {
+    width: 240px;
+    height: 260px;
+    background: #1a1a2e;
+    border-radius: 44px;
+    border: 3px solid #2d2d4e;
+    position: relative;
+    outline: 6px solid #111122;
+    outline-offset: 1px;
+  }
+  .crown {
+    position: absolute;
+    right: -14px;
+    top: 56px;
+    width: 12px;
+    height: 40px;
+    background: #2d2d4e;
+    border-radius: 0 5px 5px 0;
+  }
+  .screen {
+    position: absolute;
+    inset: 6px;
+    background: #080818;
+    border-radius: 38px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Pages */
+  .page {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    padding: 16px 14px;
+    animation: fadeIn 0.2s ease;
+  }
+  .page.active { display: flex; }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+  .phase-label {
+    font-size: 7.5px;
+    color: #4FC3F7;
+    letter-spacing: 2px;
+    font-weight: 700;
+    text-transform: uppercase;
+    margin-bottom: 7px;
+  }
+  .pg-logo { font-size: 12px; font-weight: 800; color: #4FC3F7; letter-spacing: 2.5px; margin-bottom: 2px; }
+  .pg-sub { font-size: 8px; color: #6a7a9a; letter-spacing: 1px; margin-bottom: 12px; }
+  .pg-title { font-size: 11px; font-weight: 700; color: #e0e8ff; text-align: center; margin-bottom: 7px; line-height: 1.4; }
+  .pg-body { font-size: 9px; color: #8a9abb; text-align: center; line-height: 1.55; margin-bottom: 10px; }
+
+  .btn-primary {
+    background: #1565C0;
+    color: #fff;
+    border: none;
+    border-radius: 22px;
+    padding: 7px 22px;
+    font-size: 9px;
+    font-weight: 700;
+    cursor: pointer;
+    margin-top: 5px;
+    transition: background 0.15s;
+    font-family: inherit;
+  }
+  .btn-primary:hover { background: #1976D2; }
+
+  .btn-ghost {
+    background: transparent;
+    color: #4FC3F7;
+    border: 1.5px solid #4FC3F7;
+    border-radius: 22px;
+    padding: 6px 16px;
+    font-size: 8.5px;
+    cursor: pointer;
+    margin-top: 4px;
+    font-family: inherit;
+    transition: background 0.15s;
+  }
+  .btn-ghost:hover { background: #4FC3F714; }
+
+  .btn-row { display: flex; gap: 8px; margin-top: 4px; }
+
+  /* Privacy list */
+  .privacy-box {
+    background: #0a1a0d;
+    border: 1px solid #1b5e20;
+    border-radius: 10px;
+    padding: 9px 12px;
+    width: 90%;
+    margin-bottom: 10px;
+  }
+  .priv-row { display: flex; align-items: center; gap: 6px; font-size: 8px; color: #9ab5a0; margin: 3px 0; }
+  .priv-check { color: #66BB6A; font-size: 10px; font-weight: 700; }
+
+  /* Options */
+  .option-item {
+    background: #111e33;
+    border: 1px solid #1e3560;
+    border-radius: 11px;
+    padding: 6px 10px;
+    font-size: 9px;
+    color: #ccd8f0;
+    cursor: pointer;
+    margin: 3px 0;
+    width: 88%;
+    text-align: center;
+    transition: background 0.15s;
+  }
+  .option-item:hover, .option-item.selected {
+    background: #1565C0;
+    border-color: #1976D2;
+    color: #fff;
+  }
+
+  /* Icon menu */
+  .icon-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 6px 0; }
+  .icon-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+    padding: 4px;
+    border-radius: 10px;
+    transition: background 0.15s;
+  }
+  .icon-btn:hover { background: #1a2a3a; }
+  .icon-circle {
+    width: 42px; height: 42px;
+    border-radius: 50%;
+    background: #1a2a4a;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    border: 1px solid #2a3a5a;
+    transition: background 0.15s;
+  }
+  .icon-btn:hover .icon-circle { background: #1e3560; }
+  .icon-label { font-size: 8px; color: #7a8aaa; }
+
+  /* Map */
+  .map-box {
+    width: 90%;
+    height: 88px;
+    background: #0d1f35;
+    border-radius: 10px;
+    position: relative;
+    margin-bottom: 8px;
+    overflow: hidden;
+    border: 1px solid #1e3560;
+  }
+  .map-room {
+    position: absolute;
+    background: #0f2a45;
+    border-radius: 4px;
+  }
+  .map-lbl { position: absolute; font-size: 7px; font-weight: 600; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; position: absolute; }
+  .dot-you { background: #4FC3F7; }
+  .dot-rec { background: #66BB6A; }
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.5;transform:scale(1.4)} }
+  .pulse { animation: pulse 1.3s infinite; }
+
+  /* Session card */
+  .session-card {
+    background: #111e33;
+    border: 1px solid #1e3560;
+    border-radius: 11px;
+    padding: 9px 11px;
+    width: 90%;
+    margin-bottom: 8px;
+  }
+  .session-tag { font-size: 7px; color: #4FC3F7; font-weight: 700; letter-spacing: 0.5px; margin-bottom: 3px; }
+  .session-name { font-size: 10px; color: #e0e8ff; font-weight: 700; }
+  .session-time { font-size: 8px; color: #8a9abb; margin-top: 2px; }
+
+  /* Sliders */
+  .slider-row { width: 90%; margin-bottom: 8px; }
+  .slider-top { display: flex; justify-content: space-between; font-size: 8px; color: #8a9abb; margin-bottom: 4px; }
+  input[type=range] {
+    width: 100%; height: 4px;
+    background: #1a2a4a;
+    border-radius: 2px;
+    appearance: none;
+    outline: none;
+    cursor: pointer;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    appearance: none;
+    width: 12px; height: 12px;
+    border-radius: 50%;
+    background: #4FC3F7;
+    cursor: pointer;
+  }
+
+  /* SOS */
+  .sos-btn {
+    width: 64px; height: 64px;
+    border-radius: 50%;
+    background: #c62828;
+    border: 3px solid #ef5350;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    margin: 8px auto;
+    font-size: 14px;
+    font-weight: 800;
+    color: #fff;
+    transition: background 0.15s;
+  }
+  .sos-btn:hover { background: #b71c1c; }
+  .alert-box {
+    background: #1a0a0a;
+    border: 1px solid #c62828;
+    border-radius: 10px;
+    padding: 8px 10px;
+    width: 90%;
+    margin-bottom: 6px;
+    text-align: center;
+  }
+  .alert-title { font-size: 9.5px; color: #ef5350; font-weight: 700; }
+  .alert-body { font-size: 8px; color: #e57373; margin-top: 2px; line-height: 1.4; }
+
+  /* Progress */
+  .progress-row { width: 90%; margin-bottom: 7px; }
+  .progress-lbl { display: flex; justify-content: space-between; font-size: 8px; color: #8a9abb; margin-bottom: 3px; }
+  .progress-track { height: 5px; background: #1a2a4a; border-radius: 3px; overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 3px; background: #4FC3F7; }
+
+  /* Loading bar */
+  .loading-track { width: 82%; height: 3px; background: #1a2a4a; border-radius: 2px; overflow: hidden; margin: 10px 0; }
+  .loading-fill { height: 100%; width: 0; background: #4FC3F7; border-radius: 2px; transition: width 1.5s ease; }
+
+  /* Ranking */
+  .rank-item { display: flex; align-items: center; gap: 8px; width: 90%; margin-bottom: 7px; }
+  .rank-num { font-size: 11px; font-weight: 800; color: #4FC3F7; width: 14px; flex-shrink: 0; }
+  .rank-info { flex: 1; }
+  .rank-name { font-size: 9px; font-weight: 700; color: #e0e8ff; }
+  .rank-track { height: 4px; background: #1a2a4a; border-radius: 2px; margin-top: 3px; overflow: hidden; }
+  .rank-fill { height: 100%; border-radius: 2px; }
+  .rank-pct { font-size: 8.5px; color: #4FC3F7; font-weight: 700; width: 26px; text-align: right; }
+
+  /* Badge */
+  .badge {
+    display: inline-block;
+    background: #0d3320;
+    border: 1px solid #1b5e20;
+    border-radius: 20px;
+    padding: 3px 10px;
+    font-size: 8px;
+    color: #66BB6A;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+
+  /* Watch face */
+  .watch-time { font-size: 34px; font-weight: 800; color: #e0e8ff; line-height: 1; }
+  .watch-date { font-size: 9px; color: #6a7a9a; margin-bottom: 12px; margin-top: 2px; }
+  .notif-card {
+    background: #111e33;
+    border-radius: 11px;
+    padding: 8px 10px;
+    width: 88%;
+    display: flex;
+    align-items: flex-start;
+    gap: 7px;
+  }
+  .notif-icon {
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    background: #1565C0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 800; color: #fff;
+    flex-shrink: 0;
+  }
+  .notif-title { font-size: 9px; font-weight: 700; color: #4FC3F7; margin-bottom: 2px; }
+  .notif-body { font-size: 8px; color: #c0ccde; line-height: 1.4; }
+
+  /* Bottom hint */
+  .bottom-area {
+    margin-top: 18px;
+    width: 100%;
+    max-width: 380px;
+    text-align: center;
+  }
+  .page-dots { display: flex; justify-content: center; gap: 7px; margin-bottom: 8px; }
+  .pdot { width: 7px; height: 7px; border-radius: 50%; background: #ccc; cursor: pointer; transition: background 0.15s; }
+  .pdot.active { background: #1565C0; }
+  .hint { font-size: 11px; color: #888; }
+
+  /* Nav dots in screen */
+  .screen-dots { display: flex; gap: 5px; margin-top: 8px; }
+  .sdot { width: 5px; height: 5px; border-radius: 50%; background: #2a3a5a; }
+  .sdot.on { background: #4FC3F7; }
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+  <h1>ZUYDGUIDE</h1>
+  <p>Interactive Prototype — Design of Interactive Systems</p>
+</div>
+
+<div class="phase-bar">
+  <button class="phase-btn" id="ph0" onclick="goTo(1)">Initially</button>
+  <button class="phase-btn" id="ph1" onclick="goTo(4)">During</button>
+  <button class="phase-btn" id="ph2" onclick="goTo(8)">When Wrong</button>
+  <button class="phase-btn" id="ph3" onclick="goTo(10)">Over Time</button>
+</div>
+
+<div class="watch-wrap">
+  <div class="band band-top"></div>
+  <div class="watch">
+    <div class="crown"></div>
+    <div class="screen">
+
+      <!-- PAGE 0: Watch face -->
+      <div class="page active" id="p0">
+        <div class="pg-logo">ZUYDGUIDE</div>
+        <div class="watch-time">10:30</div>
+        <div class="watch-date">Monday, 20 May</div>
+        <div class="notif-card">
+          <div class="notif-icon">Z</div>
+          <div>
+            <div class="notif-title">AI Assistant</div>
+            <div class="notif-body">Good morning! Open Day starts soon. Tap to begin.</div>
+          </div>
+        </div>
+        <button class="btn-primary" style="margin-top:12px;" onclick="goTo(1)">Get Started</button>
+      </div>
+
+      <!-- PAGE 1: What I can do -->
+      <div class="page" id="p1">
+        <div class="phase-label">Initially</div>
+        <div class="pg-title">Hi, I'm ZuydGuide</div>
+        <div class="pg-body">I help you navigate campus, find sessions that match your interests, and reduce stress during your Open Day visit.</div>
+        <div class="screen-dots">
+          <div class="sdot on"></div><div class="sdot"></div><div class="sdot"></div>
+        </div>
+        <button class="btn-primary" style="margin-top:10px;" onclick="goTo(2)">Next</button>
+      </div>
+
+      <!-- PAGE 2: Privacy -->
+      <div class="page" id="p2">
+        <div class="phase-label">Initially</div>
+        <div class="pg-title">Your privacy matters</div>
+        <div class="privacy-box">
+          <div class="priv-row"><span class="priv-check">✓</span> Data stays on this device</div>
+          <div class="priv-row"><span class="priv-check">✓</span> No data sold or shared</div>
+          <div class="priv-row"><span class="priv-check">✓</span> You can delete anytime</div>
+          <div class="priv-row"><span class="priv-check">✓</span> GDPR compliant</div>
+        </div>
+        <div class="screen-dots">
+          <div class="sdot"></div><div class="sdot on"></div><div class="sdot"></div>
+        </div>
+        <button class="btn-primary" onclick="goTo(3)">I Agree</button>
+      </div>
+
+      <!-- PAGE 3: Onboarding -->
+      <div class="page" id="p3">
+        <div class="phase-label">Initially</div>
+        <div class="pg-title">What interests you most?</div>
+        <div class="option-item" onclick="selectOpt(this)">Technology &amp; Data</div>
+        <div class="option-item" onclick="selectOpt(this)">Creative &amp; Design</div>
+        <div class="option-item" onclick="selectOpt(this)">Business &amp; Management</div>
+        <div class="screen-dots" style="margin-top:6px;">
+          <div class="sdot"></div><div class="sdot"></div><div class="sdot on"></div>
+        </div>
+        <button class="btn-primary" style="margin-top:6px;" onclick="goTo(4)">Start Exploring</button>
+      </div>
+
+      <!-- PAGE 4: Main menu -->
+      <div class="page" id="p4">
+        <div class="phase-label">During</div>
+        <div class="pg-body" style="margin-bottom:8px;">What do you need right now?</div>
+        <div class="icon-grid">
+          <div class="icon-btn" onclick="goTo(5)">
+            <div class="icon-circle" style="font-size:11px;font-weight:700;color:#4FC3F7;">MAP</div>
+            <div class="icon-label">Campus Map</div>
+          </div>
+          <div class="icon-btn" onclick="goTo(6)">
+            <div class="icon-circle" style="font-size:11px;font-weight:700;color:#4FC3F7;">SES</div>
+            <div class="icon-label">Sessions</div>
+          </div>
+          <div class="icon-btn" onclick="goTo(7)">
+            <div class="icon-circle" style="font-size:11px;font-weight:700;color:#4FC3F7;">ADJ</div>
+            <div class="icon-label">Preferences</div>
+          </div>
+          <div class="icon-btn" onclick="goTo(9)">
+            <div class="icon-circle" style="font-size:11px;font-weight:700;color:#ef5350;">!</div>
+            <div class="icon-label">Emergency</div>
+          </div>
+        </div>
+        <div style="width:88%;margin-top:6px;">
+          <div onclick="goTo(12)" style="display:flex;flex-direction:row;align-items:center;gap:8px;background:#0d2240;border:1px solid #1e3a6a;border-radius:12px;padding:7px 12px;width:100%;cursor:pointer;">
+            <div style="font-size:11px;font-weight:700;color:#4FC3F7;width:28px;height:28px;border-radius:50%;background:#1a2a4a;display:flex;align-items:center;justify-content:center;flex-shrink:0;">AI</div>
+            <div>
+              <div style="font-size:9px;font-weight:700;color:#e0e8ff;">Ask AI</div>
+              <div style="font-size:7.5px;color:#6a7a9a;">Voice assistant</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PAGE 5: Campus Map -->
+      <div class="page" id="p5">
+        <div class="phase-label">During</div>
+        <div class="pg-title">Campus Map</div>
+        <div class="map-box">
+          <div class="map-room" style="top:6px;left:6px;width:44px;height:28px;"></div>
+          <div class="map-room" style="top:6px;left:58px;width:44px;height:28px;border:1px solid #1b5e20;"></div>
+          <div class="map-room" style="top:6px;right:6px;width:38px;height:28px;"></div>
+          <div class="map-room" style="bottom:6px;left:6px;width:38px;height:22px;"></div>
+          <div class="map-room" style="bottom:6px;right:6px;width:44px;height:22px;"></div>
+          <div class="map-lbl" style="top:10px;left:9px;color:#8a9abb;">Main</div>
+          <div class="map-lbl" style="top:10px;left:61px;color:#66BB6A;">ADSAI</div>
+          <div class="map-lbl" style="top:10px;right:9px;color:#8a9abb;">Arch</div>
+          <div class="map-lbl" style="bottom:10px;left:9px;color:#8a9abb;">Biz</div>
+          <div class="map-lbl" style="bottom:10px;right:9px;color:#8a9abb;">Lib</div>
+          <div class="dot dot-you pulse" style="bottom:34px;left:20px;"></div>
+          <div class="dot dot-rec" style="top:14px;left:70px;"></div>
+          <div class="map-lbl" style="bottom:36px;left:30px;color:#4FC3F7;font-size:6px;">You</div>
+          <div class="map-lbl" style="top:26px;left:64px;color:#66BB6A;font-size:6px;">Go</div>
+        </div>
+        <div class="pg-body" style="font-size:8px;margin-bottom:8px;">Recommended: <span style="color:#66BB6A;font-weight:700;">ADSAI Room 3003</span></div>
+        <div class="btn-row">
+          <button class="btn-primary" onclick="goTo(6)">Navigate</button>
+          <button class="btn-ghost" onclick="goTo(4)">Back</button>
+        </div>
+      </div>
+
+      <!-- PAGE 6: Session suggestion -->
+      <div class="page" id="p6">
+        <div class="phase-label">During</div>
+        <div class="pg-title">Upcoming session</div>
+        <div class="session-card">
+          <div class="session-tag">RECOMMENDED FOR YOU</div>
+          <div class="session-name">Applied AI &amp; Data</div>
+          <div class="session-time">14:00 — Room 3003, Building A</div>
+        </div>
+        <div class="pg-body" style="font-size:8px;margin-bottom:8px;">Based on your interest in Technology &amp; Data</div>
+        <div class="btn-row">
+          <button class="btn-primary" onclick="goTo(5)">Navigate</button>
+          <button class="btn-ghost" onclick="goTo(8)">Skip</button>
+        </div>
+      </div>
+
+      <!-- PAGE 7: Preferences -->
+      <div class="page" id="p7">
+        <div class="phase-label">During</div>
+        <div class="pg-title">Adjust your focus</div>
+        <div class="slider-row">
+          <div class="slider-top"><span>Technical</span><span id="v1">70%</span></div>
+          <input type="range" min="0" max="100" value="70" oninput="document.getElementById('v1').textContent=this.value+'%'">
+        </div>
+        <div class="slider-row">
+          <div class="slider-top"><span>Creative</span><span id="v2">40%</span></div>
+          <input type="range" min="0" max="100" value="40" oninput="document.getElementById('v2').textContent=this.value+'%'">
+        </div>
+        <div class="slider-row">
+          <div class="slider-top"><span>Social</span><span id="v3">30%</span></div>
+          <input type="range" min="0" max="100" value="30" oninput="document.getElementById('v3').textContent=this.value+'%'">
+        </div>
+        <button class="btn-primary" onclick="goTo(4)">Save &amp; Update</button>
+      </div>
+
+      <!-- PAGE 8: Skip / When Wrong -->
+      <div class="page" id="p8">
+        <div class="phase-label">When Wrong</div>
+        <div class="pg-title">No problem!</div>
+        <div class="pg-body">Finding a better match for you...</div>
+        <div class="loading-track">
+          <div class="loading-fill" id="skip-bar"></div>
+        </div>
+        <div class="session-card">
+          <div class="session-tag">NEW SUGGESTION</div>
+          <div class="session-name">Business &amp; Innovation</div>
+          <div class="session-time">14:30 — Room 1.2, Building B</div>
+        </div>
+        <button class="btn-primary" onclick="goTo(4)">Go to Menu</button>
+      </div>
+
+      <!-- PAGE 9: Emergency -->
+      <div class="page" id="p9">
+        <div class="phase-label">When Wrong</div>
+        <div class="pg-title" style="color:#ef5350;">Emergency Support</div>
+        <div class="sos-btn" onclick="triggerSOS()">SOS</div>
+        <div class="alert-box" id="sos-alert" style="display:none;">
+          <div class="alert-title">Help is on the way</div>
+          <div class="alert-body">Zuyd staff notified. Your location has been shared.</div>
+        </div>
+        <div class="pg-body" style="font-size:8px;margin-top:4px;">Press SOS to alert nearby staff</div>
+        <button class="btn-ghost" onclick="goTo(4)">Back to Menu</button>
+      </div>
+
+      <!-- PAGE 10: Day summary -->
+      <div class="page" id="p10">
+        <div class="phase-label">Over Time</div>
+        <div class="badge">Open Day Complete</div>
+        <div class="pg-title">Your Day Summary</div>
+        <div class="progress-row">
+          <div class="progress-lbl"><span>Sessions visited</span><span style="color:#e0e8ff;font-weight:700;">4</span></div>
+        </div>
+        <div class="progress-row">
+          <div class="progress-lbl"><span>Top match</span><span style="color:#66BB6A;font-weight:700;">ADSAI — 87%</span></div>
+          <div class="progress-track"><div class="progress-fill" style="width:87%;"></div></div>
+        </div>
+        <div class="pg-body" style="font-size:8px;margin-top:4px;">Full results ready in ZuydGuide app</div>
+        <button class="btn-primary" onclick="goTo(11)">See Full Results</button>
+      </div>
+
+      <!-- PAGE 11: Ranking -->
+      <div class="page" id="p11">
+        <div class="phase-label">Over Time</div>
+        <div class="pg-title">Your Study Ranking</div>
+        <div class="rank-item">
+          <div class="rank-num">1</div>
+          <div class="rank-info">
+            <div class="rank-name">ADSAI</div>
+            <div class="rank-track"><div class="rank-fill" style="width:87%;background:#4FC3F7;"></div></div>
+          </div>
+          <div class="rank-pct">87%</div>
+        </div>
+        <div class="rank-item">
+          <div class="rank-num">2</div>
+          <div class="rank-info">
+            <div class="rank-name">Business</div>
+            <div class="rank-track"><div class="rank-fill" style="width:72%;background:#1976D2;"></div></div>
+          </div>
+          <div class="rank-pct">72%</div>
+        </div>
+        <div class="rank-item">
+          <div class="rank-num">3</div>
+          <div class="rank-info">
+            <div class="rank-name">Architecture</div>
+            <div class="rank-track"><div class="rank-fill" style="width:58%;background:#0d47a1;"></div></div>
+          </div>
+          <div class="rank-pct">58%</div>
+        </div>
+        <button class="btn-ghost" onclick="goTo(0)" style="margin-top:6px;">Restart Demo</button>
+      </div>
+
+      <!-- PAGE 12: Ask AI — Voice Interaction -->
+      <div class="page" id="p12">
+        <div class="phase-label">During</div>
+        <div class="pg-title">Ask AI</div>
+        <div id="mic-btn" onclick="startVoice()" style="width:54px;height:54px;border-radius:50%;background:#1a2a4a;border:2px solid #4FC3F7;display:flex;align-items:center;justify-content:center;cursor:pointer;margin-bottom:8px;transition:background 0.2s;">
+          <div style="font-size:13px;font-weight:700;color:#4FC3F7;" id="mic-icon">MIC</div>
+        </div>
+        <div id="mic-status" style="font-size:8px;color:#6a7a9a;margin-bottom:8px;">Tap mic to speak</div>
+        <div id="voice-chat" style="width:92%;display:flex;flex-direction:column;gap:5px;max-height:90px;overflow-y:auto;"></div>
+        <button class="btn-ghost" onclick="goTo(4);resetVoice();" style="margin-top:8px;">Back</button>
+      </div>
+
+    </div>
+  </div>
+  <div class="band band-bottom"></div>
+</div>
+
+<div class="bottom-area">
+  <div class="page-dots" id="page-dots"></div>
+  <div class="hint" id="hint-text">Tap on the screen to interact</div>
+</div>
+
+<script>
+  var current = 0;
+  var total = 13;
+
+  var phaseMap = [null, 0, 0, 0, 1, 1, 1, 1, 2, 2, 3, 3, 1];
+  var hints = [
+    'Tap Get Started to begin the experience',
+    'Learn what ZuydGuide can do for you',
+    'Review how your data is handled',
+    'Select your interest to personalise recommendations',
+    'Choose an option from the main menu',
+    'Explore the campus map to find your next session',
+    'See your personalised session recommendation',
+    'Drag the sliders to adjust your focus areas',
+    'ZuydGuide found an alternative session for you',
+    'Press SOS in case of an emergency',
+    'Review your day and see your top match',
+    'Your personalised study programme ranking',
+    'Tap MIC and ask a question using your voice'
+  ];
+
+  // AI responses for voice
+  var aiResponses = {
+    'default': 'Based on your interest in Technology & Data, ADSAI is your strongest match at 87%.',
+    'study': 'Based on your interest in Technology & Data, ADSAI is your strongest match at 87%.',
+    'session': 'Your next recommended session is Applied AI & Data at 14:00 in Room 3003.',
+    'map': 'ADSAI building is to your north-east. Follow the green path on your map.',
+    'help': 'I can help you find sessions, navigate campus, or recommend a study programme. Just ask!',
+    'recommend': 'Based on your profile, I recommend visiting the ADSAI open session at 14:00.',
+    'stress': 'I notice you have been walking for a while. Take a short break — there is a quiet zone near the library.',
+    'next': 'Your next session is Applied AI & Data at 14:00 in Room 3003.',
+    'time': 'It is currently 10:30. Your first session starts in 30 minutes.'
+  };
+
+  function getAIResponse(text) {
+    var lower = text.toLowerCase();
+    if (lower.includes('study') || lower.includes('suit') || lower.includes('programme') || lower.includes('best')) return aiResponses['study'];
+    if (lower.includes('session') || lower.includes('class') || lower.includes('lecture')) return aiResponses['session'];
+    if (lower.includes('map') || lower.includes('where') || lower.includes('find') || lower.includes('located')) return aiResponses['map'];
+    if (lower.includes('recommend')) return aiResponses['recommend'];
+    if (lower.includes('stress') || lower.includes('tired') || lower.includes('break')) return aiResponses['stress'];
+    if (lower.includes('next')) return aiResponses['next'];
+    if (lower.includes('time') || lower.includes('when')) return aiResponses['time'];
+    if (lower.includes('help')) return aiResponses['help'];
+    return aiResponses['default'];
+  }
+
+  function addBubble(text, isUser) {
+    var chat = document.getElementById('voice-chat');
+    var bubble = document.createElement('div');
+    bubble.style.cssText = 'max-width:90%;padding:5px 8px;border-radius:8px;font-size:8px;line-height:1.4;' +
+      (isUser
+        ? 'background:#1565C0;color:#fff;align-self:flex-end;margin-left:auto;'
+        : 'background:#111e33;color:#ccd8f0;border:1px solid #1e3560;align-self:flex-start;');
+    var label = document.createElement('div');
+    label.style.cssText = 'font-size:6.5px;font-weight:700;margin-bottom:2px;color:' + (isUser ? '#90caf9' : '#4FC3F7') + ';';
+    label.textContent = isUser ? 'You' : 'ZuydGuide AI';
+    bubble.appendChild(label);
+    var msg = document.createElement('div');
+    msg.textContent = text;
+    bubble.appendChild(msg);
+    chat.appendChild(bubble);
+    chat.scrollTop = chat.scrollHeight;
+  }
+
+  function startVoice() {
+    if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+      document.getElementById('mic-status').textContent = 'Voice not supported in this browser. Try Chrome.';
+      return;
+    }
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    var rec = new SR();
+    rec.lang = 'en-US';
+    rec.interimResults = false;
+    rec.maxAlternatives = 1;
+
+    var btn = document.getElementById('mic-btn');
+    var status = document.getElementById('mic-status');
+
+    btn.style.background = '#c62828';
+    btn.style.borderColor = '#ef5350';
+    document.getElementById('mic-icon').style.color = '#ef5350';
+    status.textContent = 'Listening...';
+
+    rec.onresult = function(e) {
+      var userText = e.results[0][0].transcript;
+      addBubble(userText, true);
+      status.textContent = 'Processing...';
+      setTimeout(function() {
+        var aiText = getAIResponse(userText);
+        addBubble(aiText, false);
+        btn.style.background = '#1a2a4a';
+        btn.style.borderColor = '#4FC3F7';
+        document.getElementById('mic-icon').style.color = '#4FC3F7';
+        status.textContent = 'Tap mic to ask again';
+      }, 600);
+    };
+
+    rec.onerror = function() {
+      btn.style.background = '#1a2a4a';
+      btn.style.borderColor = '#4FC3F7';
+      document.getElementById('mic-icon').style.color = '#4FC3F7';
+      status.textContent = 'Could not hear. Try again.';
+    };
+
+    rec.onend = function() {
+      if (btn.style.background === 'rgb(198, 40, 40)') {
+        btn.style.background = '#1a2a4a';
+        btn.style.borderColor = '#4FC3F7';
+        document.getElementById('mic-icon').style.color = '#4FC3F7';
+        status.textContent = 'Tap mic to speak';
+      }
+    };
+
+    rec.start();
+  }
+
+  function resetVoice() {
+    document.getElementById('voice-chat').innerHTML = '';
+    document.getElementById('mic-status').textContent = 'Tap mic to speak';
+    var btn = document.getElementById('mic-btn');
+    btn.style.background = '#1a2a4a';
+    btn.style.borderColor = '#4FC3F7';
+    document.getElementById('mic-icon').style.color = '#4FC3F7';
+  }
+
+  function goTo(n) {
+    if (n < 0 || n >= total) return;
+    document.getElementById('p' + current).classList.remove('active');
+    current = n;
+    document.getElementById('p' + current).classList.add('active');
+    updateUI();
+    if (n === 8) {
+      setTimeout(function() {
+        document.getElementById('skip-bar').style.width = '100%';
+      }, 120);
+    }
+    if (n === 9) {
+      document.getElementById('sos-alert').style.display = 'none';
+    }
+  }
+
+  function updateUI() {
+    var dots = document.getElementById('page-dots');
+    dots.innerHTML = '';
+    [0, 1, 2, 3].forEach(function(i) {
+      var d = document.createElement('div');
+      d.className = 'pdot' + (phaseMap[current] === i ? ' active' : '');
+      d.onclick = (function(ph) { return function() { goTo([1,4,8,10][ph]); }; })(i);
+      dots.appendChild(d);
+    });
+
+    [0, 1, 2, 3].forEach(function(i) {
+      var el = document.getElementById('ph' + i);
+      el.className = 'phase-btn' + (phaseMap[current] === i ? ' active' : '');
+    });
+
+    document.getElementById('hint-text').textContent = hints[current];
+  }
+
+  function selectOpt(el) {
+    el.parentElement.querySelectorAll('.option-item').forEach(function(o) {
+      o.classList.remove('selected');
+    });
+    el.classList.add('selected');
+  }
+
+  function triggerSOS() {
+    document.getElementById('sos-alert').style.display = 'block';
+  }
+
+  updateUI();
+</script>
+</body>
+</html>
